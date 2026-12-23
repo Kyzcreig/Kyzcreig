@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Generate README.md for the Kyzcreig profile from live GitHub data.
 
-Sections: one-liner · Building (curated list in profile.json, descriptions pulled live)
+Sections: one-liner · Building (every public, non-archived, non-fork repo of own_orgs, newest
+push first; profile.json `include` adds forks, `exclude` hides repos, `blurbs` overrides text)
 · Contributing to (every third-party repo with a PR authored by the login, merged first,
 honest merged/open counts, up to N PR titles) · Last updated footer.
 
 Auth: GH_TOKEN / GITHUB_TOKEN env, else `gh auth token`. Only public data is read.
+A repo the public cannot open is never linked: see public_ok() and `link_overrides`.
 Exit 0 and write README.md; exit 1 on any API failure (never write a half-empty README).
 """
 from __future__ import annotations
@@ -59,6 +61,29 @@ def get(path: str, params: dict | None = None) -> dict | list:
     sys.exit(f"GitHub API gave up on {path}")
 
 
+def public_ok(url: str) -> bool:
+    """True if url answers 200 WITHOUT our token (which also sees private repos).
+
+    Uses the web page, not the API: the anonymous API allows only 60 requests/h per IP.
+    A rate limit, 5xx or network error is not an answer: retry, then abort the run.
+    """
+    req = urllib.request.Request(url, headers={"User-Agent": "kyzcreig-profile-builder"})
+    err: object = None
+    for attempt in range(4):
+        if attempt:
+            time.sleep(15 * attempt)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status == 200
+        except urllib.error.HTTPError as e:
+            if e.code != 429 and e.code < 500:
+                return False
+            err = e
+        except OSError as e:
+            err = e
+    sys.exit(f"public check gave up on {url}: {err}")
+
+
 def search_all_prs(q: str) -> list[dict]:
     items: list[dict] = []
     page = 1
@@ -93,17 +118,41 @@ def display_name(full: str) -> str:
     return full.split("/", 1)[1]
 
 
-def building_section() -> list[str]:
+def row(name: str, url: str, badge: str, text: str) -> str:
+    return f"- **[{name}]({url})**" + (f" {badge}" if badge else "") + (f" - {text}" if text else "")
+
+
+def building_repos() -> list[dict]:
+    found: dict[str, dict] = {}
+    for owner in PROFILE["own_orgs"]:
+        page = 1
+        while True:
+            batch = get(f"/users/{owner}/repos", {"type": "owner", "per_page": 100, "page": page})
+            found.update({r["full_name"]: r for r in batch if not r["fork"]})
+            if len(batch) < 100:
+                break
+            page += 1
+    for full in PROFILE.get("include", []):
+        if full not in found and public_ok(f"https://github.com/{full}"):
+            found[full] = get(f"/repos/{full}")
+    exclude = PROFILE.get("exclude", [])
+    repos = [r for full, r in found.items()
+             if full not in exclude and not r["private"] and not r["archived"]
+             and public_ok(f"https://github.com/{full}")]
+    return sorted(repos, key=lambda r: r["pushed_at"] or "", reverse=True)
+
+
+def building_section() -> tuple[list[str], int]:
     lines = ["#### Building", ""]
-    for entry in PROFILE["building"]:
-        full = entry["repo"]
-        repo = get(f"/repos/{full}")
-        blurb = entry.get("blurb") or (repo.get("description") or "").strip().rstrip(".")
-        lines.append(f"- **[{display_name(full)}](https://github.com/{full})** {star_badge(full)} - {blurb}")
-    return lines
+    repos = building_repos()
+    for repo in repos:
+        full = repo["full_name"]
+        blurb = PROFILE.get("blurbs", {}).get(full) or (repo.get("description") or "").strip().rstrip(".")
+        lines.append(row(display_name(full), f"https://github.com/{full}", star_badge(full), blurb))
+    return lines, len(repos)
 
 
-def contributing_section() -> list[str]:
+def contributing_section() -> tuple[list[str], int, int, int]:
     login = PROFILE["login"]
     excl = " ".join(f"-user:{o}" if o == login else f"-org:{o}" for o in PROFILE["own_orgs"])
     prs = search_all_prs(f"author:{login} is:pr {excl}")
@@ -124,15 +173,23 @@ def contributing_section() -> list[str]:
     ordered = sorted(rows.items(), key=lambda kv: (-len(kv[1]["merged"]), -len(kv[1]["open"]), kv[0].lower()))
     n_max = PROFILE.get("contrib_max_titles", 3)
     lines = ["#### Contributing to", ""]
+    written = []
     for full, b in ordered:
+        name, url, badge = display_name(full), f"https://github.com/{full}", star_badge(full)
+        if not public_ok(url):
+            override = PROFILE.get("link_overrides", {}).get(full)
+            if not override or not public_ok(override["url"]):
+                continue
+            name, url, badge = override["name"], override["url"], ""
+        written.append(b)
         picks = sorted(b["merged"], key=lambda x: x["closed_at"] or "", reverse=True)[:n_max]
         if len(picks) < n_max:
             picks += sorted(b["open"], key=lambda x: x["created_at"], reverse=True)[: n_max - len(picks)]
         titles = ", ".join(clean_title(p["title"]) for p in picks)
-        lines.append(f"- **[{display_name(full)}](https://github.com/{full})** {star_badge(full)} - {titles}")
-    total_m = sum(len(v["merged"]) for v in rows.values())
-    total_o = sum(len(v["open"]) for v in rows.values())
-    return lines, total_m, total_o, len(rows)
+        lines.append(row(name, url, badge, titles))
+    total_m = sum(len(v["merged"]) for v in written)
+    total_o = sum(len(v["open"]) for v in written)
+    return lines, total_m, total_o, len(written)
 
 
 def main() -> None:
@@ -141,18 +198,19 @@ def main() -> None:
         f"[![{k} {v['handle']}](https://img.shields.io/badge/{urllib.parse.quote(k)}-{urllib.parse.quote(v['handle'], safe='')}"
         f"-000?style=flat{'&logo=x' if k == 'X' else ''})]({v['url']})"
         for k, v in PROFILE["links"].items())
+    building, nbuilding = building_section()
     contrib, tm, to, nrepos = contributing_section()
     out = [
         f"### Hey, I'm {name}", "", links, "",
         PROFILE["tagline"], "",
-        *building_section(), "",
+        *building, "",
         *contrib, "",
         f"*{tm + to} pull requests across {nrepos} projects. "
         f"Last updated: {datetime.now(timezone.utc).strftime('%Y-%m-%d')} (auto-generated weekly by "
         f"[`scripts/build_readme.py`](scripts/build_readme.py)).*", "",
     ]
     (ROOT / "README.md").write_text("\n".join(out))
-    print(f"README.md written: {len(PROFILE['building'])} building, {nrepos} contributing ({tm} merged / {to} open)")
+    print(f"README.md written: {nbuilding} building, {nrepos} contributing ({tm} merged / {to} open)")
 
 
 if __name__ == "__main__":
