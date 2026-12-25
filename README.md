@@ -1,4 +1,4 @@
-<h1><picture><source media="(max-width: 600px)" srcset="assets/masthead-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/masthead-dark.svg"><img alt="Alexander Nikolas. I build AI agents, the tooling that keeps them reliable, and open-source voice, device and smart-lighting projects. 34,627 contributions, past year; 2,307 of them public; 109 pull requests to 18 projects; 214 days longest streak" src="assets/masthead-light.svg" width="100%"></picture></h1>
+<h1><picture><source media="(max-width: 600px)" srcset="assets/masthead-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/masthead-dark.svg"><img alt="Alexander Nikolas. I build AI agents, the tooling that keeps them reliable, and open-source voice, device and smart-lighting projects. 34,630 contributions, past year; 2,308 of them public; 109 pull requests to 18 projects; 214 days longest streak" src="assets/masthead-light.svg" width="100%"></picture></h1>
 
 <a href="https://x.com/angalexg">@angalexg</a> &nbsp;·&nbsp; <a href="https://alexandernikolas.com/">alexandernikolas.com</a>
 
@@ -38,7 +38,7 @@
 | [**airplay-cli**](https://github.com/music-assistant/airplay-cli) ★ 26 | 1 |  | [Let the caller set how long a standby park lasts](https://github.com/music-assistant/airplay-cli/pull/144) |
 | [**Hermes Agent**](https://github.com/NousResearch/hermes-agent) ★ 276.2k |  | 71 | [Opt-in no-first-byte budget across a request's retries](https://github.com/NousResearch/hermes-agent/pull/138564) |
 | [**moby**](https://github.com/moby/moby) ★ 72.5k |  | 1 | [Bridge: create container veth pairs with one tx and one rx queue](https://github.com/moby/moby/pull/54318) |
-| [**freefall**](https://github.com/walidboulanouar/freefall) ★ 43.4k |  | 3 | [Windows Background: type into classic edit controls without taking the foreground](https://github.com/walidboulanouar/freefall/pull/1668) |
+| [**freefall**](https://github.com/walidboulanouar/freefall) ★ 43.5k |  | 3 | [Windows Background: type into classic edit controls without taking the foreground](https://github.com/walidboulanouar/freefall/pull/1668) |
 | [**qmd**](https://github.com/tobi/qmd) ★ 32.3k |  | 1 | [Expose reranker score in MCP/REST explain output](https://github.com/tobi/qmd/pull/752) |
 | [**openbrowser**](https://github.com/ntegrals/openbrowser) ★ 9.6k |  | 1 | [Playwright 1.58+ / Chrome CDP compatibility (DOMSnapshot API changes)](https://github.com/ntegrals/openbrowser/pull/16) |
 | [**Hermes LCM**](https://github.com/stephenschoettler/hermes-lcm) ★ 1.4k |  | 14 | [Close shared sqlite connections under the store lock (use-after-close raises StoreClosed)](https://github.com/stephenschoettler/hermes-lcm/pull/703) |
@@ -48,6 +48,6 @@
 
 ## GitHub Activity
 
-<picture><source media="(max-width: 600px)" srcset="assets/activity-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/activity-dark.svg"><img alt="Contributions by day, 34,627 in the past year" src="assets/activity-light.svg" width="100%"></picture>
+<picture><source media="(max-width: 600px)" srcset="assets/activity-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/activity-dark.svg"><img alt="Contributions by day, 34,630 in the past year" src="assets/activity-light.svg" width="100%"></picture>
 
 <sub>Rebuilt weekly from live GitHub data. Last update: 2026&#8209;12&#8209;25.</sub>
